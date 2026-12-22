@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Bleed Kit</title>
+<style>
+body{font:16px system-ui;background:#f4f3ec;color:#143835;margin:5vw auto;padding:0 5%;max-width:880px}
+h1{font-size:clamp(32px,6vw,64px);letter-spacing:-.05em;margin:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
+input,button{font:inherit;border:1px solid #adbdb4;border-radius:8px;padding:12px}
+input{display:block;width:100%;box-sizing:border-box;margin-top:6px}
+button{background:#143835;color:white;cursor:pointer}
+section{background:white;border-radius:16px;padding:24px;margin:22px 0;text-align:center}
+svg{width:100%;height:300px}
+small{display:block;margin-top:18px}
+</style>
+<h1>Label Bleed Kit</h1>
+<p>Enter finished dimensions in millimetres. Bleed and safe inset apply to each edge.</p>
+<form id="controls">
+<label>Width<input type="number" value="152" step=".01" min=".01" max="5000" required></label>
+<label>Height<input type="number" value="142" step=".01" min=".01" max="5000" required></label>
+<label>Bleed<input type="number" value="3" step=".01" min="0" max="500" required></label>
+<label>Safe inset<input type="number" value="4" step=".01" min="0" max="500" required></label>
+<label>Pixels / inch<input type="number" value="300" min="1" max="2400" required></label>
+</form>
+<section>
+<div id="preview"></div>
+<p><b style="color:#bd314e">Bleed</b> · Trim · <b style="color:#00799c">Safe area</b></p>
+<p id="sizes" aria-live="polite"></p>
+<button id="save">Download SVG guide</button>
+</section>
+<small>Offline · MIT license · Confirm margins with your printer. Remove guide lines before printing. Pixel sizes round up.</small>
+<script>
+function layout(w,h,b,s,p){
+  const round=x=>Math.round(x*100)/100
+  if(2*s>=Math.min(w,h)) return null
+  const W=round(w+2*b), H=round(h+2*b)
+  const safeW=round(w-2*s), safeH=round(h-2*s)
+  const pixels=x=>Math.ceil(x*p/25.4-1e-9)
+  const box=(id,d,x,y,color)=>'<rect id="'+id+'" x="'+d+'" y="'+d+'" width="'+x+'" height="'+y+'" stroke="'+color+'"/>'
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'mm" height="'+H+'mm" viewBox="0 0 '+W+' '+H+'">'+
+    '<g fill="none" stroke-width="0.35">'+box('bleed',0,W,H,'#bd314e')+
+    box('trim',b,w,h,'#143835')+box('safe',round(b+s),safeW,safeH,'#00799c')+'</g></svg>'
+  return {svg,text:'Full size '+W+' × '+H+' mm · '+pixels(W)+' × '+pixels(H)+' px · Safe area '+safeW+' × '+safeH+' mm'}
+}
+const get=id=>document.getElementById(id)
+const form=get('controls')
+function update(){
+  const result=form.checkValidity()?layout(...Array.from(form.elements,e=>e.valueAsNumber)):null
+  get('preview').innerHTML=result?.svg||''
+  get('sizes').textContent=result?.text||'Check input ranges and leave a positive safe area.'
+  get('save').disabled=!result
+  get('save').onclick=()=>{
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([result.svg],{type:'image/svg+xml'}))
+    a.download='label-guide.svg'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+  }
+}
+form.oninput=update
+form.onsubmit=e=>e.preventDefault()
+update()
+</script>
+</html>
